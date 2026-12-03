@@ -1588,8 +1588,10 @@ module DocumentedAnswers
     'smtp_provider' => :string, 'catchall_domain' => :flag, 'firstname' => :string, 'lastname' => :string,
     'gender' => :string, 'city' => :string, 'region' => :string, 'zipcode' => :string, 'country' => :string,
     'processed_at' => :string, 'domain_website_exists' => :string, 'domain_registrant_company_name' => :string,
-    'message' => :string, 'Message' => :string
+    'message' => :string, 'Message' => :string, 'domain_detected_services' => :object
   }.freeze
+  DETECTED_SERVICES = { 'integrations' => :array, 'services' => :array }.freeze
+  DETECTED_SERVICE = { 'name' => :string, 'key' => :string, 'category' => :string }.freeze
   API_USAGE = %w[
     total status_valid status_invalid status_catch_all status_do_not_mail status_spamtrap
     status_unknown sub_status_toxic sub_status_disposable sub_status_role_based
@@ -1636,9 +1638,10 @@ module DocumentedAnswers
     int: ['5', 5.5, true, [], {}],
     number: ['5', true, [], {}],
     array: [5, 'x', true, {}],
+    object: [5, 5.5, 'x', true, []],
     text_or_array: [5, 5.5, true, {}, [5]]
   }.freeze
-  VALID = { string: 'x', flag: true, int: 5, number: 5.5, array: [], text_or_array: 'x' }.freeze
+  VALID = { string: 'x', flag: true, int: 5, number: 5.5, array: [], object: {}, text_or_array: 'x' }.freeze
 
   FILE = 'spec/fixtures/priority3_finder.csv'
   ONE = ['a@example.com'].freeze
@@ -1773,6 +1776,36 @@ describe 'documented field types on every typed call' do
       end
     end
     expect(count).to be > 60
+    expect(wrong).to eq([])
+  end
+
+  it 'checks the fields of domain_detected_services and of its entries, on validate and on batch rows' do
+    wrong = []
+    sub = { 'integrations' => DocumentedAnswers::DETECTED_SERVICE, 'services' => DocumentedAnswers::DETECTED_SERVICE }
+    paths = DocumentedAnswers::DETECTED_SERVICES.keys
+    calls = { 'validate' => [DocumentedAnswers::CALLS['validate'][0], ->(v) { v }],
+              'validate_batch' => [DocumentedAnswers::CALLS['validate_batch'][0],
+                                   ->(v) { { 'email_batch' => [v], 'errors' => [] } }] }
+    calls.each do |name, (call, wrap)|
+      base = DocumentedAnswers.body(DocumentedAnswers::VALIDATE)
+      full = { 'integrations' => [{ 'name' => 'a', 'key' => 'b', 'category' => 'c' }], 'services' => [] }
+      expect(outcome(call, wrap.call(base.merge('domain_detected_services' => full)))).to eq(:ok), name
+      expect(outcome(call, wrap.call(base.merge('domain_detected_services' => nil)))).to eq(:ok), name
+      expect(outcome(call, wrap.call(base.except('domain_detected_services')))).to eq(:ok), name
+      paths.each do |list|
+        DocumentedAnswers::WRONG[:array].each do |value|
+          result = outcome(call, wrap.call(base.merge('domain_detected_services' => full.merge(list => value))))
+          wrong << [name, list, value, result] unless result == 200
+        end
+        sub[list].each do |field, kind|
+          DocumentedAnswers::WRONG.fetch(kind).each do |value|
+            entry = DocumentedAnswers.body(sub[list], field => value)
+            result = outcome(call, wrap.call(base.merge('domain_detected_services' => full.merge(list => [entry]))))
+            wrong << [name, list, field, value, result] unless result == 200
+          end
+        end
+      end
+    end
     expect(wrong).to eq([])
   end
 

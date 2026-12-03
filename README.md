@@ -256,6 +256,16 @@ Zerobounce.validate('valid@example.com')
 #  "processed_at"=>"2023-04-28 15:18:45.631"}
 ```
 
+Domain information, with the detected services (`domain_info: true` adds the domain fields; `await_domain_info: true` makes the API wait for them, which only takes effect with `domain_info: true` and can add up to about 30 s, so keep the HTTP timeout at 60 s or more; the default read timeout is 120 s). `await_domain_info` is sent on a single validate only, never on `validate_batch`.
+```ruby
+result = Zerobounce.validate('valid@example.com', nil, domain_info: true, await_domain_info: true)
+# result['domain_website_exists']            # "true", "false" or "unchecked"
+# result['domain_registrant_company_name']   # a name, "not_found" or "unchecked"
+# result['domain_detected_services']         # nil, or {"integrations"=>[...], "services"=>[...]}
+# each entry: {"name"=>"Shopify", "key"=>"shopify", "category"=>"Sales & Marketing"}
+(result['domain_detected_services'] || {}).fetch('services', []).each { |service| puts service['name'] }
+```
+
 Validate batch
 
 `validate_batch` returns the whole response: a Hash with `email_batch` (one result per address) and `errors`. Up to 2.1.8 it returned only the `email_batch` Array and raised on any error; now a problem with one address is listed in `errors` and does not raise. An account-level error (reported for the address `all`, such as an invalid key or no credits left) still raises.

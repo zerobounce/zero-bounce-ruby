@@ -13,21 +13,23 @@ module Zerobounce
     # fields: name => kind. required: names that must be present and not null.
     # items: array name => the Shape of each item. greylist: a bare
     # {"Message": "..."} answer is a result (validate only).
-    Shape = Struct.new(:fields, :required, :items, :greylist)
+    # objects: object name => the Shape of that single nested object.
+    Shape = Struct.new(:fields, :required, :items, :greylist, :objects)
 
     # The JSON types a kind allows. A flag is a boolean, or the "true"/"false"
-    # string the API also sends. A text_or_array is a string, or an array of strings.
+    # string the API also sends. An object is a JSON object. A text_or_array is a string, or an array of strings.
     KINDS = {
       string: [String],
       flag: [TrueClass, FalseClass, String],
       int: [Integer],
       number: [Integer, Float],
       array: [Array],
+      object: [Hash],
       text_or_array: [String, Array]
     }.freeze
 
-    def self.shape(fields, required: [], items: {}, greylist: false)
-      Shape.new(fields, required, items, greylist)
+    def self.shape(fields, required: [], items: {}, greylist: false, objects: {})
+      Shape.new(fields, required, items, greylist, objects)
     end
 
     VALIDATE = {
@@ -37,8 +39,16 @@ module Zerobounce
       'smtp_provider' => :string, 'catchall_domain' => :flag, 'firstname' => :string, 'lastname' => :string,
       'gender' => :string, 'city' => :string, 'region' => :string, 'zipcode' => :string, 'country' => :string,
       'processed_at' => :string, 'domain_website_exists' => :string, 'domain_registrant_company_name' => :string,
-      'message' => :string, 'Message' => :string
+      'message' => :string, 'Message' => :string, 'domain_detected_services' => :object
     }.freeze
+
+    # One detected service or integration of domain_detected_services.
+    DETECTED_SERVICE = { 'name' => :string, 'key' => :string, 'category' => :string }.freeze
+    DETECTED_SERVICES = { 'integrations' => :array, 'services' => :array }.freeze
+    DETECTED_SERVICES_SHAPE = shape(
+      DETECTED_SERVICES,
+      items: { 'integrations' => shape(DETECTED_SERVICE), 'services' => shape(DETECTED_SERVICE) }
+    )
 
     BATCH_ERROR = { 'error' => :string, 'email_address' => :string }.freeze
 
@@ -86,12 +96,17 @@ module Zerobounce
     }.freeze
     DOMAIN_FORMAT = { 'format' => :string, 'confidence' => :string }.freeze
 
-    VALIDATE_SHAPE = shape(VALIDATE, required: %w[address status], greylist: true)
+    VALIDATE_SHAPE = shape(VALIDATE, required: %w[address status], greylist: true,
+                                     objects: { 'domain_detected_services' => DETECTED_SERVICES_SHAPE })
     FILE_STATUS_SHAPE = shape(FILE_STATUS)
     FILE_JOB_SHAPE = shape(FILE_JOB)
     BATCH_SHAPE = shape(
       { 'email_batch' => :array, 'errors' => :array },
-      items: { 'email_batch' => shape(VALIDATE, required: %w[address status]), 'errors' => shape(BATCH_ERROR) }
+      items: {
+        'email_batch' => shape(VALIDATE, required: %w[address status],
+                                         objects: { 'domain_detected_services' => DETECTED_SERVICES_SHAPE }),
+        'errors' => shape(BATCH_ERROR)
+      }
     )
     GUESS_SHAPE = shape(GUESS, items: { 'other_domain_formats' => shape(DOMAIN_FORMAT) })
 
@@ -152,6 +167,7 @@ module Zerobounce
       value = result[name]
       check_value!(value, kind, "#{where}#{name}", status)
       check_items!(value, shape.items[name], status, "#{where}#{name}") if shape.items.key?(name) && value
+      check_object!(value, shape.objects[name], status, "#{where}#{name}.") if shape.objects.key?(name) && value
     end
 
     def check_required!(result, shape, status, where)

@@ -280,8 +280,8 @@ def validation_spend
     # LIVE: activity_data, verify_plus and domain_info are billable add-ons and
     # are charged even for a sandbox address, so this is not a free call.
     Zerobounce.validate(SANDBOX, nil, timeout: 30, activity_data: true, verify_plus: true,
-                                      domain_info: true, greylist_processing: true,
-                                      callback_url: CALLBACK)
+                                      domain_info: true, await_domain_info: true,
+                                      greylist_processing: true, callback_url: CALLBACK)
     nil
   end
 

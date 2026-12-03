@@ -22,8 +22,8 @@ module RequestPayloads
       lambda {
         Zerobounce.validate(
           'a@example.com', '1.2.3.4',
-          timeout: 10, activity_data: true, verify_plus: false, domain_info: true, greylist_processing: true,
-          callback_url: D
+          timeout: 10, activity_data: true, verify_plus: false, domain_info: true, await_domain_info: false,
+          greylist_processing: true, callback_url: D
         )
       },
       {
@@ -32,6 +32,7 @@ module RequestPayloads
         query: {
           'activity_data' => 'true',
           'api_key' => 'payload-key',
+          'await' => 'false',
           'callback_url' => 'https://example.com/d',
           'domain_info' => 'true',
           'email' => 'a@example.com',

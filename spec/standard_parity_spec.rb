@@ -152,9 +152,9 @@ describe 'Behaviour shared with the other SDKs' do
 
     it "send 'false' as false and 'TRUE' or 1 as true" do
       Zerobounce.validate('a@example.com', activity_data: 'false', verify_plus: 'TRUE', domain_info: 0,
-                                           greylist_processing: 1)
+                                           greylist_processing: 1, await_domain_info: 'TRUE')
       expect(sent).to include('activity_data' => 'false', 'verify_plus' => 'true', 'domain_info' => 'false',
-                              'greylist_processing' => 'true')
+                              'greylist_processing' => 'true', 'await' => 'true')
     end
 
     it 'reject anything else on validate' do

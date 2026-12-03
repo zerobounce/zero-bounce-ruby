@@ -40,32 +40,57 @@ describe 'Validate WHOIS and greylist options, SFTP bulk and the Inbox Placement
 
     it 'sends domain_info, greylist_processing and callback_url only when given' do
       Zerobounce.validate('a@example.com')
-      %w[domain_info greylist_processing callback_url].each do |absent|
+      %w[domain_info await greylist_processing callback_url].each do |absent|
         expect(last_query).not_to have_key(absent)
       end
 
       Zerobounce.validate(
         'a@example.com', nil,
         domain_info: true,
+        await_domain_info: true,
         greylist_processing: true,
         callback_url: 'https://example.com/greylist'
       )
       # Booleans go on the wire as the strings "true"/"false".
       expect(last_query).to include(
         'domain_info' => 'true',
+        'await' => 'true',
         'greylist_processing' => 'true',
         'callback_url' => 'https://example.com/greylist'
       )
     end
 
     it 'sends the same fields as a form body with use_post' do
-      Zerobounce.validate('a@example.com', nil, domain_info: false,
+      Zerobounce.validate('a@example.com', nil, domain_info: false, await_domain_info: false,
                                                 greylist_processing: true,
                                                 callback_url: 'https://example.com/greylist',
                                                 use_post: true)
       expect(last_request.method).to eq(:post)
-      expect(last_form).to include('domain_info' => 'false',
+      expect(last_form).to include('domain_info' => 'false', 'await' => 'false',
                                    'callback_url' => 'https://example.com/greylist')
+      Zerobounce.validate('a@example.com', nil, await_domain_info: true, use_post: true)
+      expect(last_form).to include('await' => 'true')
+      Zerobounce.validate('a@example.com', nil, use_post: true)
+      expect(last_form).not_to have_key('await')
+    end
+
+    it 'sends await=false on GET, and validate_batch has no such option' do
+      Zerobounce.validate('a@example.com', nil, await_domain_info: false)
+      expect(last_query).to include('await' => 'false')
+      expect { Zerobounce.validate_batch(['a@example.com'], await_domain_info: true) }.to raise_error(ArgumentError)
+    end
+
+    it 'returns domain_detected_services as sent: full, empty lists, null, or absent' do
+      fixture = JSON.parse(File.read('spec/fixtures/validate_domain_detected_services.json'))
+      [fixture, fixture.merge('domain_detected_services' => { 'integrations' => [], 'services' => [] }),
+       fixture.merge('domain_detected_services' => nil), fixture.except('domain_detected_services')]
+        .each do |body|
+        WebMock.reset!
+        stub_request(:any, %r{\Ahttps://api\.zerobounce\.net/v2/validate})
+          .to_return(status: 200, body: JSON.generate(body), headers: { 'Content-Type' => 'application/json' })
+        expect(Zerobounce.validate('a@example.com', nil, domain_info: true)['domain_detected_services'])
+          .to eq(body['domain_detected_services'])
+      end
     end
 
     it 'rejects a callback_url without greylist_processing before any request' do

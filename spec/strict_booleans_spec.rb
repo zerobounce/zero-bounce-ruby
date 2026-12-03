@@ -14,8 +14,11 @@ module StrictBooleanSweep
   DONE = 'https://example.com/d'
 
   # Parameter names that take a boolean.
-  BOOLEAN_NAMES = %w[activity_data verify_plus domain_info greylist_processing has_header_row allow_phase_2
-                     remove_duplicate remove_duplicates ignore_conflict auto_enable].freeze
+  BOOLEAN_NAMES = %w[activity_data verify_plus domain_info await_domain_info greylist_processing has_header_row
+                     allow_phase_2 remove_duplicate remove_duplicates ignore_conflict auto_enable].freeze
+
+  # Parameters sent under another name on the wire.
+  WIRE_NAMES = { 'await_domain_info' => 'await' }.freeze
 
   # Client-side switches that choose how a request is sent, not API fields.
   CLIENT_SWITCHES = %w[use_post].freeze
@@ -114,6 +117,7 @@ module StrictBooleanSweep
   # What a request sent for +name+: the query, a JSON body member, or a
   # multipart or form field, as a string ('true'/'false'); nil when not sent.
   def self.sent_value(request, name)
+    name = WIRE_NAMES.fetch(name, name)
     query = URI.decode_www_form(request.uri.query.to_s).to_h
     return query[name] if query.key?(name)
 

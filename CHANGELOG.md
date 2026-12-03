@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `validate` takes `await_domain_info:` (strict boolean, sent as `await=true|false` only when given, on GET and POST, never on `validate_batch`). It only takes effect with `domain_info: true` and can add up to about 30 s; keep the HTTP timeout at 60 s or more (the default read timeout is 120 s).
+- The validate result (and each `validate_batch` row) can carry `domain_detected_services`: `nil`, or an object with `integrations` and `services` lists of `{"name", "key", "category"}` string entries. Its type is checked like every other documented field; a wrong type is an `ApiResponseError` with status 200.
+
+### Fixed
+
+- The README and documentation now document `domain_website_exists` (`"true"`, `"false"` or `"unchecked"`) and `domain_registrant_company_name` (the company name, `"not_found"` or `"unchecked"`).
+
 ## [3.1.0] - 2026-11-15
 
 ### Changed

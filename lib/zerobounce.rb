@@ -70,6 +70,8 @@ module Zerobounce
     #
     # @param [String] :email The email address to validate.
     # @option [String] :ip_address IP address corresponding to the email.
+    # @option [Boolean] :await_domain_info Sent as await=true|false only when given. It only takes
+    #   effect with domain_info: true and can add up to about 30 s; keep the HTTP timeout at 60 s or more.
     #
     # @return [Hash]
     # {
@@ -95,7 +97,8 @@ module Zerobounce
     #   "processed_at": "2023-04-18 12:09:39.074"
     # }
     def validate(email, ip_address=nil, timeout: nil, activity_data: nil, verify_plus: nil,
-                 domain_info: nil, greylist_processing: nil, callback_url: nil, use_post: false)
+                 domain_info: nil, greylist_processing: nil, callback_url: nil, use_post: false,
+                 await_domain_info: nil)
       __require_text__(email, 'email')
       ip_address = __omit_blank__(ip_address, 'ip_address')
       __whole_seconds__(timeout, 'timeout', 3, 60) unless timeout.nil?
@@ -103,6 +106,7 @@ module Zerobounce
       verify_plus = __strict_bool__(verify_plus, 'verify_plus') unless verify_plus.nil?
       domain_info = __strict_bool__(domain_info, 'domain_info') unless domain_info.nil?
       greylist_processing = __strict_bool__(greylist_processing, 'greylist_processing') unless greylist_processing.nil?
+      await_domain_info = __strict_bool__(await_domain_info, 'await_domain_info') unless await_domain_info.nil?
       unless callback_url.nil?
         __require_text__(callback_url, 'callback_url')
 
@@ -129,6 +133,7 @@ module Zerobounce
       unless greylist_processing.nil?
         params[:greylist_processing] = greylist_processing ? 'true' : 'false'
       end
+      params[:await] = await_domain_info ? 'true' : 'false' unless await_domain_info.nil?
       params[:callback_url] = callback_url unless callback_url.nil?
       result = if use_post
                  @@request.post('validate', params, 'application/x-www-form-urlencoded')
