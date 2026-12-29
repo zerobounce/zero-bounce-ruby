@@ -179,7 +179,8 @@ describe Zerobounce::HttpTransport do
       response, = run(length_response(200, '5, 7', 'x' * 7))
       expect(response).to be_a(Zerobounce::ApiResponseError)
       expect(response.status_code).to eq(0)
-      expect(response.message).to include('conflicting Content-Length')
+      # Ruby 4.1's Net::HTTP rejects the header itself, before the SDK's check.
+      expect(response.message).to match(/conflicting Content-Length|Content-Length has multiple different values/)
     end
 
     it 'accepts a complete list-form Content-Length' do

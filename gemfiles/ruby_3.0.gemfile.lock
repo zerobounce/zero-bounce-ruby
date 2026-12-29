@@ -108,7 +108,7 @@ DEPENDENCIES
   base64
   benchmark
   bigdecimal
-  bundler (~> 2.5)
+  bundler (>= 2.5, < 5)
   dotenv
   json (~> 2.6.3)
   logger

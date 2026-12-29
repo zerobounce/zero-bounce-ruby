@@ -6,7 +6,7 @@ RUN apk add --no-cache build-base git
 WORKDIR /app
 
 COPY . .
-# Gemfile.lock is BUNDLED WITH 2.5.23 (gemspec: bundler ~> 2.5); the Ruby 3.4 image ships a newer Bundler.
+# Gemfile.lock is BUNDLED WITH 2.5.23 (gemspec: bundler >= 2.5, < 5); the Ruby 3.4 image ships a newer Bundler.
 RUN gem install bundler -v 2.5.23 && \
     bundle config set --local path 'vendor/bundle' && \
     bundle _2.5.23_ install

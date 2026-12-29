@@ -28,22 +28,31 @@ jobs:
             gemfile: gemfiles/ruby_3.0.gemfile
           - ruby: "3.4"
             gemfile: Gemfile
-          # Newest stable Ruby. benchmark left the default gems in 4.0 and is a
-          # gemspec development dependency for RuboCop's load chain.
+          # benchmark left the default gems in 4.0 and is a gemspec development
+          # dependency for RuboCop's load chain.
           - ruby: "4.0"
             gemfile: Gemfile
+          # Newest stable Ruby. Bundler 2.x, which Gemfile.lock names, does not run
+          # on 4.1, so this entry uses the Bundler 4 that ships with Ruby.
+          - ruby: "4.1"
+            gemfile: Gemfile
+            bundler: default
+            bundle_version: system
     env:
       ZEROBOUNCE_API_KEY: "invalid_key_for_tests"
       BUNDLE_GEMFILE: ${{ github.workspace }}/${{ matrix.gemfile }}
+      # "lockfile" switches to the lockfile's Bundler, "system" stays on the installed one.
+      BUNDLE_VERSION: ${{ matrix.bundle_version || 'lockfile' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: ${{ matrix.ruby }}
+          bundler: ${{ matrix.bundler || 'Gemfile.lock' }}
           bundler-cache: true
 
       - name: RuboCop

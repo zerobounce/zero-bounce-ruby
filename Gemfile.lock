@@ -30,6 +30,7 @@ GEM
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
+    prism (2.3.0)
     prism (2.3.0-aarch64-linux-musl)
     prism (2.3.0-arm64-darwin)
     prism (2.3.0-x86_64-linux-gnu)
@@ -104,6 +105,7 @@ PLATFORMS
   arm64-darwin-24
   arm64-darwin-25
   arm64-darwin-27
+  ruby
   x86_64-linux
 
 DEPENDENCIES
@@ -111,7 +113,7 @@ DEPENDENCIES
   base64
   benchmark
   bigdecimal
-  bundler (~> 2.5)
+  bundler (>= 2.5, < 5)
   dotenv
   logger
   ostruct
