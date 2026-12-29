@@ -175,7 +175,7 @@ end
 # option is escape_slash in json 2.6 and only script_safe in json 3.
 module JsonSpelling
   def self.slashed(text, **options)
-    JSON.generate(text, **options)[1..-2].gsub('/') { '\/' }
+    text.split('/', -1).map { |part| JSON.generate(part, **options)[1..-2] }.join('\/')
   end
 end
 
