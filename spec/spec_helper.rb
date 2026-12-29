@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
-require 'simplecov'
-SimpleCov.start do
-  add_filter '/spec/'
-  minimum_coverage 95
+# Not in the Ruby 3.0 bundle; see the Gemfile.
+if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.3')
+  require 'simplecov'
+  SimpleCov.start do
+    skip '/spec/'
+    minimum_coverage 95
+  end
 end
 
 require 'zerobounce'

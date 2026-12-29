@@ -77,25 +77,25 @@ module TransportSweep
 
   # Every public method of Zerobounce::Warmup, called once.
   WARMUP_CALLS = {
-    list_sending_accounts: ->(w) { w.list_sending_accounts },
+    list_sending_accounts: lambda(&:list_sending_accounts),
     get_sending_account: ->(w) { w.get_sending_account('a@b.com') },
     add_sending_account: ->(w) { w.add_sending_account('a@b.com', 'self_managed', engagement_rule_id: 0) },
     update_sending_account: ->(w) { w.update_sending_account('a@b.com', 1, 4, true) },
     delete_sending_account: ->(w) { w.delete_sending_account('a@b.com') },
     change_from_address: ->(w) { w.change_from_address('a@b.com', 'c@d.com') },
-    list_from_addresses: ->(w) { w.list_from_addresses },
-    engagement_rules: ->(w) { w.engagement_rules },
+    list_from_addresses: lambda(&:list_from_addresses),
+    engagement_rules: lambda(&:engagement_rules),
     set_engagement_rule: ->(w) { w.set_engagement_rule('a@b.com', 2) },
     custom_engagement: ->(w) { w.custom_engagement('a@b.com') },
     create_custom_engagement: ->(w) { w.create_custom_engagement('a@b.com', 10, 10, 5) },
     update_custom_engagement: ->(w) { w.update_custom_engagement('a@b.com', 10, 10, 5) },
     delete_custom_engagement: ->(w) { w.delete_custom_engagement('a@b.com', 1) },
-    seeds: ->(w) { w.seeds },
-    download_seeds: ->(w) { w.download_seeds },
-    seed_count: ->(w) { w.seed_count },
-    progress_today: ->(w) { w.progress_today },
-    sent_today: ->(w) { w.sent_today },
-    emails_per_day: ->(w) { w.emails_per_day },
+    seeds: lambda(&:seeds),
+    download_seeds: lambda(&:download_seeds),
+    seed_count: lambda(&:seed_count),
+    progress_today: lambda(&:progress_today),
+    sent_today: lambda(&:sent_today),
+    emails_per_day: lambda(&:emails_per_day),
     statistics: ->(w) { w.statistics('a@b.com') },
     statistics_per_day: ->(w) { w.statistics_per_day('a@b.com', '2026-09-01', '2026-09-14') },
     statistics_detailed: ->(w) { w.statistics_detailed('a@b.com') },
@@ -168,6 +168,14 @@ class RawSocketServer
     length = head[/^content-length:\s*(\d+)/i, 1].to_i
     body << client.readpartial(65_536) while body.bytesize < length
     head.lines.first.to_s
+  end
+end
+
+# JSON text with "/" written as "\/", as some servers send it. JSON.generate's own
+# option is escape_slash in json 2.6 and only script_safe in json 3.
+module JsonSpelling
+  def self.slashed(text, **options)
+    JSON.generate(text, **options)[1..-2].gsub('/') { '\/' }
   end
 end
 
@@ -433,9 +441,7 @@ describe 'Transport guards on every request path' do
     echo_key = 'echo"key/4+2%25'
     encoded = ERB::Util.url_encode(echo_key)
     escaped = JSON.generate(echo_key)[1..-2] # echo\"key/4+2%25
-    # echo\"key\/4+2%25, as some servers write JSON (escape_slash: the json
-    # 2.6 name of script_safe, still accepted by later versions)
-    escaped_slash = JSON.generate(echo_key, escape_slash: true)[1..-2]
+    escaped_slash = JsonSpelling.slashed(echo_key) # echo\"key\/4+2%25, as some servers write JSON
     forms = [echo_key, encoded, CGI.escape(echo_key), escaped, escaped_slash].freeze
     json = 'application/json'
     bodies = {
@@ -747,7 +753,7 @@ describe 'SMTP secrets quoted in a body' do
     [password, username, "pw\u00e9-unicode"].each do |secret|
       escaped = JSON.generate(secret)[1..-2]
       forms = [secret, ERB::Util.url_encode(secret), CGI.escape(secret), escaped,
-               JSON.generate(secret, escape_slash: true)[1..-2], JSON.generate(secret, ascii_only: true)[1..-2]].uniq
+               JsonSpelling.slashed(secret), JSON.generate(secret, ascii_only: true)[1..-2]].uniq
       forms[1..].each do |form|
         [[400, %({"error":"login failed: #{form}"})], [500, "login failed: #{form}"]].each do |status, body|
           WebMock.reset!
@@ -782,8 +788,7 @@ describe 'every spelling of a secret echoed in a body' do
     escapers = { 'raw' => ->(text) { text } }
     [false, true].product([false, true]).each do |slash, ascii|
       escapers["JSON#{' \\/' if slash}#{' \\uXXXX' if ascii}"] = lambda do |text|
-        # escape_slash is the generator's own "\/" (json >= 2.6, as both lockfiles pin).
-        JSON.generate(text, ascii_only: ascii, escape_slash: slash)[1..-2]
+        slash ? JsonSpelling.slashed(text, ascii_only: ascii) : JSON.generate(text, ascii_only: ascii)[1..-2]
       end
     end
     escapers
@@ -886,7 +891,7 @@ module StrictJsonCorpus
     File.readlines(FILE, encoding: 'UTF-8', chomp: true).reject { |line| line.empty? || line.start_with?('#') }
         .map do |line|
       verdict, encoded = line.split("\t", 2)
-      [verdict, JSON.parse(encoded, quirks_mode: true)]
+      [verdict, JSON.parse(encoded)]
     end
   end
 
@@ -997,7 +1002,7 @@ module EncodingFuzz
     'URL %20' => ->(text) { ERB::Util.url_encode(text) },
     'URL +' => ->(text) { CGI.escape(text) },
     'JSON' => ->(text) { JSON.generate(text)[1..-2] },
-    'JSON \\/' => ->(text) { JSON.generate(text, escape_slash: true)[1..-2] }
+    'JSON \\/' => ->(text) { JsonSpelling.slashed(text) }
   }.freeze
 
   SIMPLE = { '"' => '"', '\\' => '\\', '/' => '/', 'b' => "\b", 'f' => "\f", 'n' => "\n", 'r' => "\r",
@@ -1606,7 +1611,7 @@ module DocumentedAnswers
     sub_status_gold sub_status_role_based_accept_all sub_status_leading_period_removed
     sub_status_alias_address
   ].to_h { |name| [name, :int] }
-              .merge('start_date' => :string, 'end_date' => :string).freeze
+   .merge('start_date' => :string, 'end_date' => :string).freeze
   ACTIVITY = { 'found' => :flag, 'active_in_days' => :string, 'active_first_seen' => :string }.freeze
   SCORE = { 'email' => :string, 'score' => :int }.freeze
   FILE_STATUS = {

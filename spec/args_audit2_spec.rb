@@ -4,7 +4,7 @@ require 'spec_helper'
 require 'webmock/rspec'
 
 # Audit 2, arguments: every bad argument is refused before a request is sent.
-# rubocop:disable Metrics/BlockLength
+# rubocop:disable-next Metrics/BlockLength
 describe 'Argument checks (audit 2)' do
   let(:json) { { 'Content-Type' => 'application/json' } }
   let(:csv) { File.join(__dir__, 'fixtures', 'priority3_finder.csv') }
@@ -163,4 +163,3 @@ describe 'Argument checks (audit 2)' do
     expect(WebMock).to have_requested(:get, /getapiusage/)
   end
 end
-# rubocop:enable Metrics/BlockLength

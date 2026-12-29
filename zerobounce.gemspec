@@ -37,17 +37,16 @@ Gem::Specification.new do |spec| # rubocop:disable Metrics/BlockLength
   spec.add_development_dependency 'logger' # stdlib gem on Ruby 3.5+ (simplecov/rubocop/webmock load chain)
   spec.add_development_dependency 'racc' # bundled gem on Ruby 3.4+ (parser / rubocop load chain)
   spec.add_development_dependency 'benchmark' # bundled gem on Ruby 4.0+ (rubocop load chain)
-  spec.add_development_dependency 'bundler', '~> 2.4.6'
-  spec.add_development_dependency 'pry', '~> 0.14.1'
+  spec.add_development_dependency 'bundler', '~> 2.5'
+  spec.add_development_dependency 'pry', '~> 0.16'
   spec.add_development_dependency 'rake', '~> 13.0'
-  spec.add_development_dependency 'rspec', '~> 3.0'
-  spec.add_development_dependency 'rspec_junit_formatter', '~> 0.4.1'
-  spec.add_development_dependency 'rubocop', '~> 1.15'
-  spec.add_development_dependency 'rubocop-performance', '~> 1.11', '>= 1.11.3'
-  spec.add_development_dependency 'rubocop-rake', '~> 0.5.1'
-  spec.add_development_dependency 'rubocop-rspec', '~> 2.3'
-  spec.add_development_dependency 'simplecov', '~> 0.21.2'
+  spec.add_development_dependency 'rspec', '~> 3.13'
+  spec.add_development_dependency 'rspec_junit_formatter', '~> 0.6'
+  spec.add_development_dependency 'rubocop', '~> 1.93'
+  spec.add_development_dependency 'rubocop-performance', '~> 1.27'
+  spec.add_development_dependency 'rubocop-rake', '~> 0.7'
+  spec.add_development_dependency 'rubocop-rspec', '~> 3.11'
   spec.add_development_dependency 'yard', '~> 0.9.42'
-  spec.add_development_dependency 'webmock', '~> 3.18'
+  spec.add_development_dependency 'webmock', '~> 6.0'
   spec.add_development_dependency 'vcr', '~> 6.4'
 end

@@ -3,7 +3,7 @@
 # code has to be clean. Work through the todo file over time; do not add to it.
 inherit_from: .rubocop_todo.yml
 
-require:
+plugins:
   - rubocop-performance
 
 AllCops:
@@ -14,3 +14,13 @@ AllCops:
     - 'vendor/**/*'
     - 'bin/**/*'
     - 'live/**/*'
+
+# StrictJsonCorpus.rows is an array of pairs with repeated first items, not a hash:
+# these cops' corrections would break the specs that filter it.
+Style/HashEachMethods:
+  Exclude:
+    - 'spec/transport_guards_spec.rb'
+
+Style/HashSlice:
+  Exclude:
+    - 'spec/transport_guards_spec.rb'

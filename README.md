@@ -790,11 +790,11 @@ Every documented empty success (204, or an empty 200) comes back as `nil`, and a
 ```bash
 sudo apt install -y rbenv
 git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
-rbenv install 3.2.1
-rbenv global 3.2.1
+rbenv install 3.4.13
+rbenv global 3.4.13
 rbenv rehash
 ruby -v
-gem install bundler -v "~>2.4.6"
+gem install bundler -v "~>2.5"
 bundle install
 ```
 

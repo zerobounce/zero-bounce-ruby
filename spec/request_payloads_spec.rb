@@ -707,7 +707,7 @@ module RequestPayloads
   # Called on a Warmup client, whose key goes in the API-Key header.
   WARMUP = {
     'list_sending_accounts' => [
-      ->(w) { w.list_sending_accounts },
+      lambda(&:list_sending_accounts),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/sending-accounts', query: {}, body: nil }
     ],
     'get_sending_account' => [
@@ -771,7 +771,7 @@ module RequestPayloads
       }
     ],
     'engagement_rules' => [
-      ->(w) { w.engagement_rules },
+      lambda(&:engagement_rules),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/engagement-rules', query: {}, body: nil }
     ],
     'set_engagement_rule' => [
@@ -820,27 +820,27 @@ module RequestPayloads
       }
     ],
     'seeds' => [
-      ->(w) { w.seeds },
+      lambda(&:seeds),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/seeds', query: {}, body: nil }
     ],
     'download_seeds' => [
-      ->(w) { w.download_seeds },
+      lambda(&:download_seeds),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/seeds/download', query: {}, body: nil }
     ],
     'seed_count' => [
-      ->(w) { w.seed_count },
+      lambda(&:seed_count),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/seed-count', query: {}, body: nil }
     ],
     'progress_today' => [
-      ->(w) { w.progress_today },
+      lambda(&:progress_today),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/progress-today', query: {}, body: nil }
     ],
     'sent_today' => [
-      ->(w) { w.sent_today },
+      lambda(&:sent_today),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/sent-today', query: {}, body: nil }
     ],
     'emails_per_day' => [
-      ->(w) { w.emails_per_day },
+      lambda(&:emails_per_day),
       { verb: 'GET', url: 'warmup-api.zerobounce.net/api/v1/warmup/emails-per-day', query: {}, body: nil }
     ],
     'statistics' => [

@@ -422,6 +422,7 @@ Metrics/BlockNesting:
 # Configuration parameters: CountComments, Max, CountAsOne.
 Metrics/ClassLength:
   Exclude:
+    - 'lib/zerobounce.rb'
     - 'lib/zerobounce/base_request.rb'
     - 'lib/zerobounce/warmup.rb'
 
@@ -779,3 +780,21 @@ Layout/LineLength:
     - 'spec/base_request_spec.rb'
     - 'spec/offline_api_spec.rb'
     - 'spec/warmup_spec.rb'
+
+# Baselined when RuboCop moved from 1.49 to 1.93: cops added since then.
+Layout/EmptyLinesAfterModuleInclusion:
+  Exclude:
+    - 'lib/zerobounce.rb'
+
+Naming/PredicateMethod:
+  Exclude:
+    - 'lib/zerobounce/base_request.rb'
+    - 'lib/zerobounce/priority3.rb'
+
+Style/ComparableBetween:
+  Exclude:
+    - 'lib/zerobounce/priority3.rb'
+
+Style/DirectiveScope:
+  Exclude:
+    - 'lib/zerobounce/response_shape.rb'

@@ -23,7 +23,7 @@ To run against the working tree without rebuilding:
 
 ```sh
 docker run --rm -u 0 -v "$PWD":/src -w /src zerobounce-sdk-ruby:test \
-  sh -c "bundle _2.4.22_ config set --local path /app/vendor/bundle && bundle _2.4.22_ exec rspec"
+  sh -c "bundle _2.5.23_ config set --local path /app/vendor/bundle && bundle _2.5.23_ exec rspec"
 ```
 
 The live suite is run by hand, never by rspec:
